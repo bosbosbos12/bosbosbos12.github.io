@@ -94,6 +94,15 @@
           <span id="mobileBadgeActiveOrdersCount" class="badge" style="display: none; background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border);"></span>
         </button>
       </li>
+      <li id="mobileNavItemBot" style="display: none;">
+        <button onclick="mobileSwitchTab('bot')" id="mobileNavBtnBot" class="nav-btn">
+          <div class="left-grp">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+            <span>Bot Manage</span>
+          </div>
+          <span id="mobileBadgeBotActiveCount" class="badge" style="display: none; background: var(--gold-100); color: var(--gold-600); border: 1px solid var(--gold-border);"></span>
+        </button>
+      </li>
       <li>
         <button onclick="mobileSwitchTab('history')" id="mobileNavBtnHistory" class="nav-btn">
           <div class="left-grp">
@@ -197,6 +206,15 @@
             <span>Orders &amp; Gateways</span>
           </div>
           <span id="badgeActiveOrdersCount" class="badge" style="display: none; background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border);"></span>
+        </button>
+      </li>
+      <li id="navItemBot" style="display: none;">
+        <button onclick="switchTab('bot')" id="navBtnBot" class="nav-btn">
+          <div class="left-grp">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+            <span>Bot Manage</span>
+          </div>
+          <span id="badgeBotActiveCount" class="badge" style="display: none; background: var(--gold-100); color: var(--gold-600); border: 1px solid var(--gold-border);"></span>
         </button>
       </li>
       <li>
@@ -790,6 +808,118 @@
       </div>
     </div>
 
+    <!-- TAB: BOT MANAGE (Core-0 Telegram Bot Users, Configured Channels, Persistent Order Ledger) -->
+    <div id="tabBot" class="tab-content">
+      <div class="stats-bar" style="margin-bottom: 4px;">
+        <div class="stat-card">
+          <div class="stat-title">Bot Core-0 Engine</div>
+          <div id="statBotStatus" class="stat-val" style="color: var(--emerald);">—</div>
+          <div id="statBotShieldMeta" class="stat-meta">DDoS Shield: 0 dropped</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Messaged Users</div>
+          <div id="statBotUsersCount" class="stat-val" style="color: var(--gold-600);">0</div>
+          <div id="statBotUsersMeta" class="stat-meta">0 Active Subs • 0 Banned</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Configured Channels</div>
+          <div id="statBotChannelsCount" class="stat-val" style="color: var(--blue);">0</div>
+          <div id="statBotChannelsMeta" class="stat-meta">0 Live Streaming</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Persistent Bot Orders</div>
+          <div id="statBotOrdersCount" class="stat-val" style="color: var(--purple);">0</div>
+          <div id="statBotOrdersMeta" class="stat-meta">Permanent ledger (never auto-deletes)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+          <div class="card-title" style="display: flex; align-items: center; gap: 10px;">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+            <span>VIP Telegram Bot Control &amp; Permanent Ledger</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" onclick="switchBotSubTab('users')" id="botSubBtnUsers" class="btn-pill active">Messaged Users (<span id="cntBotUsersTab">0</span>)</button>
+            <button type="button" onclick="switchBotSubTab('channels')" id="botSubBtnChannels" class="btn-pill">Configured Channels (<span id="cntBotChannelsTab">0</span>)</button>
+            <button type="button" onclick="switchBotSubTab('orders')" id="botSubBtnOrders" class="btn-pill">Order List (<span id="cntBotOrdersTab">0</span>)</button>
+            <button type="button" onclick="fetchBotOverview(true)" class="btn btn-secondary" style="padding: 6px 14px; font-size: 12px;">
+              <span>Refresh Bot Data</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+          <div id="botOrdersFilterBar" style="display: none; gap: 6px; flex-wrap: wrap;">
+            <button type="button" onclick="filterBotOrders('all')" id="botOrderFilterAll" class="btn-pill active">All</button>
+            <button type="button" onclick="filterBotOrders('active')" id="botOrderFilterActive" class="btn-pill">Active</button>
+            <button type="button" onclick="filterBotOrders('completed')" id="botOrderFilterCompleted" class="btn-pill">Completed</button>
+            <button type="button" onclick="filterBotOrders('stopped')" id="botOrderFilterStopped" class="btn-pill">Stopped / Failed</button>
+          </div>
+          <input type="text" id="botSearchInput" oninput="renderActiveBotSubTab()" placeholder="Search @username, user ID, channel, or order ID..." class="input-text" style="max-width: 340px; padding: 7px 12px; font-size: 12px;">
+        </div>
+
+        <!-- Bot Sub-tab 1: Users Who Messaged Us -->
+        <div id="botPanelUsers" class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Telegram User</th>
+                <th>Subscription</th>
+                <th>Renew Date</th>
+                <th>Last Message</th>
+                <th>Msgs</th>
+                <th>Channels</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="botUsersTableBody">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading bot users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Bot Sub-tab 2: Configured Channels -->
+        <div id="botPanelChannels" class="table-container" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Channel Name &amp; ID</th>
+                <th>Owner</th>
+                <th>Configured Link</th>
+                <th>Live Entitlements</th>
+                <th>Status</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="botChannelsTableBody">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading configured channels...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Bot Sub-tab 3: Persistent Bot Order List -->
+        <div id="botPanelOrders" class="table-container" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID &amp; Time</th>
+                <th>Subscriber</th>
+                <th>Channel</th>
+                <th>Members &amp; Reactions</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="botOrdersTableBody">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading persistent bot orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- ==================== CHANNEL CONNECTIONS & MEMBER ROSTER MODAL ==================== -->
@@ -887,6 +1017,18 @@
                 <label for="checkKeepReacting" style="font-size: 13px; color: var(--text); cursor: pointer; user-select: none;">
                   Keep Reacting until the Live Stream Ends
                 </label>
+              </div>
+              <div style="margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--card-border); display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <label style="font-size: 12px; font-weight: 700; color: var(--text);">Reactions per Post</label>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <label style="font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+                      <input type="checkbox" id="checkReactionAllMembers" checked onchange="toggleReactionCountMode()" style="cursor: pointer;"> All Joined
+                    </label>
+                    <input type="number" id="inputReactionCount" min="0" max="999" value="20" disabled oninput="syncReactionCountSlider(this.value)" class="input-text" style="width: 72px; padding: 3px 8px; font-size: 12px; text-align: center; font-family: var(--font-mono);">
+                  </div>
+                </div>
+                <input type="range" id="sliderReactionCount" min="0" max="999" value="20" disabled oninput="syncReactionCountInput(this.value)" class="custom-range-slider">
               </div>
             </div>
 
@@ -1333,6 +1475,6 @@
   </div>
 
   <!-- JAVASCRIPT APP LOGIC -->
-  <script src="app.js"></script>
+  <script src="app.js?v=ssk"></script>
 </body>
 </html>
