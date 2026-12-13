@@ -840,11 +840,18 @@
             <span>VIP Telegram Bot Control &amp; Permanent Ledger</span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button type="button" onclick="switchBotSubTab('users')" id="botSubBtnUsers" class="btn-pill active">Messaged Users (<span id="cntBotUsersTab">0</span>)</button>
-            <button type="button" onclick="switchBotSubTab('channels')" id="botSubBtnChannels" class="btn-pill">Configured Channels (<span id="cntBotChannelsTab">0</span>)</button>
+            <button type="button" onclick="switchBotSubTab('users')" id="botSubBtnUsers" class="btn-pill active">Users &amp; Subs (<span id="cntBotUsersTab">0</span>)</button>
+            <button type="button" onclick="switchBotSubTab('channels')" id="botSubBtnChannels" class="btn-pill">Channels (<span id="cntBotChannelsTab">0</span>)</button>
+            <button type="button" onclick="switchBotSubTab('requests')" id="botSubBtnRequests" class="btn-pill">Unlink Requests (<span id="cntBotRequestsTab">0</span>)</button>
             <button type="button" onclick="switchBotSubTab('orders')" id="botSubBtnOrders" class="btn-pill">Order List (<span id="cntBotOrdersTab">0</span>)</button>
+            <button type="button" onclick="openBotSubDialog()" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;">
+              <span>+ Grant / Edit Sub</span>
+            </button>
+            <button type="button" onclick="openBotChannelDialog()" class="btn btn-secondary" style="padding: 6px 14px; font-size: 12px; border-color: var(--gold-border-strong); color: var(--gold-600); background: var(--gold-100);">
+              <span>+ Assign Channel</span>
+            </button>
             <button type="button" onclick="fetchBotOverview(true)" class="btn btn-secondary" style="padding: 6px 14px; font-size: 12px;">
-              <span>Refresh Bot Data</span>
+              <span>Refresh</span>
             </button>
           </div>
         </div>
@@ -859,18 +866,18 @@
           <input type="text" id="botSearchInput" oninput="renderActiveBotSubTab()" placeholder="Search @username, user ID, channel, or order ID..." class="input-text" style="max-width: 340px; padding: 7px 12px; font-size: 12px;">
         </div>
 
-        <!-- Bot Sub-tab 1: Users Who Messaged Us -->
+        <!-- Bot Sub-tab 1: Users Who Messaged Us & Subscriptions -->
         <div id="botPanelUsers" class="table-container">
           <table>
             <thead>
               <tr>
                 <th>Telegram User</th>
                 <th>Subscription</th>
-                <th>Renew Date</th>
+                <th>Expiry / Renew</th>
+                <th>Unlinks</th>
                 <th>Last Message</th>
-                <th>Msgs</th>
-                <th>Channels</th>
-                <th style="text-align: right;">Action</th>
+                <th>Chans</th>
+                <th style="text-align: right;">Actions</th>
               </tr>
             </thead>
             <tbody id="botUsersTableBody">
@@ -879,26 +886,55 @@
           </table>
         </div>
 
-        <!-- Bot Sub-tab 2: Configured Channels -->
-        <div id="botPanelChannels" class="table-container" style="display: none;">
+        <!-- Bot Sub-tab 2: Configured Channels + Bot-Added Channels Ready to Assign -->
+        <div id="botPanelChannels" style="display: none;">
+          <div id="botDiscoveredStrip" class="bot-discovered-strip">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div style="font-weight: 800; font-size: 12.5px; color: var(--gold-600);">
+                Bot-Added Channels (Ready to Assign — Client added Bot as Admin)
+              </div>
+              <span id="botDiscoveredCountMeta" style="font-size: 11px; color: var(--text-muted);">0 unassigned</span>
+            </div>
+            <div id="botDiscoveredGrid" class="bot-discovered-grid"></div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Channel Name &amp; ID</th>
+                  <th>Mode &amp; Owner</th>
+                  <th>Configured Link</th>
+                  <th>Live Entitlements</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="botChannelsTableBody">
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading configured channels...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bot Sub-tab 3: Pending Admin Unlink Requests (12h auto-expiry) -->
+        <div id="botPanelRequests" class="table-container" style="display: none;">
           <table>
             <thead>
               <tr>
-                <th>Channel Name &amp; ID</th>
-                <th>Owner</th>
-                <th>Configured Link</th>
-                <th>Live Entitlements</th>
-                <th>Status</th>
+                <th>Subscriber</th>
+                <th>Current Channel</th>
+                <th>Previous Unlinked Channels (1–3)</th>
+                <th>Auto-Unsend Timer</th>
                 <th style="text-align: right;">Action</th>
               </tr>
             </thead>
-            <tbody id="botChannelsTableBody">
-              <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading configured channels...</td></tr>
+            <tbody id="botRequestsTableBody">
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 28px;">No pending unlink requests.</td></tr>
             </tbody>
           </table>
         </div>
 
-        <!-- Bot Sub-tab 3: Persistent Bot Order List -->
+        <!-- Bot Sub-tab 4: Persistent Bot Order List -->
         <div id="botPanelOrders" class="table-container" style="display: none;">
           <table>
             <thead>
@@ -1474,7 +1510,189 @@
     </div>
   </div>
 
-  <!-- JAVASCRIPT APP LOGIC -->
-  <script src="app.js?v=ssk"></script>
+  <!-- ==================== BOT MANAGE: SUBSCRIPTION DIALOG ==================== -->
+  <dialog id="botSubDialog" class="bot-mgmt-dialog" closedby="any" aria-labelledby="botSubDialogTitle">
+    <div class="bot-dialog-header">
+      <h1 id="botSubDialogTitle" class="bot-dialog-title">Manage Bot Subscription</h1>
+      <button type="button" class="bot-dialog-close" id="btnCloseBotSubDialog" aria-label="Close dialog">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="botSubForm" method="post" novalidate style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+      <div class="bot-dialog-body">
+        <div class="bot-form-field">
+          <label for="botSubIdentifier">Telegram @username or Numeric User ID <span aria-hidden="true">*</span></label>
+          <div class="bot-inline-row">
+            <input type="text" id="botSubIdentifier" name="identifier" placeholder="@username or 7109935265" required autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
+            <button type="button" id="btnResolveBotUser" class="btn btn-secondary" style="min-height: 44px; padding: 0 14px;">Lookup User</button>
+          </div>
+          <span id="botSubUserMeta" class="bot-form-hint">Select an existing user or look up any Telegram @username / numeric ID.</span>
+          <input type="hidden" id="botSubUserId" name="user_id">
+          <input type="hidden" id="botSubUsername" name="username">
+          <input type="hidden" id="botSubFirstName" name="first_name">
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botSubMembers">Max Members (1–999) <span aria-hidden="true">*</span></label>
+          <input type="number" id="botSubMembers" name="max_viewers" min="1" max="999" value="50" required>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botSubReactions">Max Reactions (0–999) <span aria-hidden="true">*</span></label>
+          <input type="number" id="botSubReactions" name="max_reactions" min="0" max="999" value="20" required>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botSubMaxChannels">Max Channels (1–20) <span aria-hidden="true">*</span></label>
+          <input type="number" id="botSubMaxChannels" name="max_channels" min="1" max="20" value="1" required>
+        </div>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Allowed Reaction Emojis</legend>
+          <div class="bot-choice-row">
+            <label class="bot-choice-pill"><input type="checkbox" name="botSubEmoji" value="🔥" checked> <span>🔥 Fire</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" name="botSubEmoji" value="❤️" checked> <span>❤️ Heart</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" name="botSubEmoji" value="🥰" checked> <span>🥰 Love</span></label>
+          </div>
+        </fieldset>
+
+        <div class="bot-form-field">
+          <label for="botSubExpiresAt">Custom Expiry Date &amp; Time</label>
+          <input type="datetime-local" id="botSubExpiresAt" name="expires_at">
+          <div class="bot-renew-strip" id="botSubRenewStrip">
+            <button type="button" class="bot-renew-btn" data-extend-days="7">+7 Days</button>
+            <button type="button" class="bot-renew-btn" data-extend-days="15">+15 Days</button>
+            <button type="button" class="bot-renew-btn" data-extend-days="30">+30 Days (Monthly)</button>
+            <button type="button" class="bot-renew-btn" data-extend-days="90">+90 Days</button>
+            <button type="button" class="bot-renew-btn" data-extend-days="365">+365 Days</button>
+          </div>
+          <span class="bot-form-hint">Quick buttons extend from the later of today or the current expiry date.</span>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botSubDurationDays">Plan Duration Label (Days)</label>
+          <input type="number" id="botSubDurationDays" name="duration_days" min="1" max="3650" value="30">
+        </div>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Status &amp; Unlink Quota</legend>
+          <div class="bot-choice-row" style="justify-content: space-between; align-items: center;">
+            <label class="bot-choice-pill"><input type="checkbox" id="botSubEnabled" name="enabled" checked> <span>Subscription Active</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" id="botSubNotify" name="notify_user" checked> <span>Notify User on Telegram</span></label>
+          </div>
+          <div id="botSubUnlinkRow" style="display: none; justify-content: space-between; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid var(--card-border-subtle);">
+            <span id="botSubUnlinkMeta" style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Unlinks Used: 0/3</span>
+            <button type="button" id="btnResetBotSubUnlinks" class="btn btn-secondary" style="min-height: 38px; padding: 4px 12px; font-size: 12px;">Reset Unlinks (0/3)</button>
+          </div>
+        </fieldset>
+
+        <div id="botSubStatusBox" class="bot-dialog-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="bot-dialog-footer">
+        <button type="button" id="btnDeleteBotSub" class="btn btn-secondary" style="display: none; color: var(--red); border-color: var(--red-border); background: var(--red-bg);">Delete Sub</button>
+        <div style="display: flex; gap: 8px; margin-left: auto;">
+          <button type="button" id="btnCancelBotSub" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="btnSaveBotSub" class="btn btn-primary">Save Subscription</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ==================== BOT MANAGE: ASSIGN / APPROVE / EDIT CHANNEL DIALOG ==================== -->
+  <dialog id="botChannelDialog" class="bot-mgmt-dialog" closedby="any" aria-labelledby="botChannelDialogTitle">
+    <div class="bot-dialog-header">
+      <h1 id="botChannelDialogTitle" class="bot-dialog-title">Assign / Approve Channel</h1>
+      <button type="button" class="bot-dialog-close" id="btnCloseBotChannelDialog" aria-label="Close dialog">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="botChannelForm" method="post" novalidate style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+      <div class="bot-dialog-body">
+        <input type="hidden" id="botChanEditMode" value="assign">
+        <input type="hidden" id="botChanOriginalId" value="">
+
+        <div class="bot-form-field" id="botChanDiscoveredWrap">
+          <label for="botChanDiscoveredSelect">Quick-Pick Bot-Added Channel (Client added Bot as Admin)</label>
+          <select id="botChanDiscoveredSelect">
+            <option value="">— Enter manually or pick a discovered channel —</option>
+          </select>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botChanOwnerSelect">Target Subscriber <span aria-hidden="true">*</span></label>
+          <select id="botChanOwnerSelect">
+            <option value="">— Select bot user or enter ID/@username below —</option>
+          </select>
+          <input type="text" id="botChanOwnerInput" placeholder="Or type @username / numeric User ID" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
+        </div>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Joining Method</legend>
+          <div class="bot-choice-row">
+            <label class="bot-choice-pill"><input type="radio" name="botChanMode" value="auto" checked> <span>Auto Join (Bot in Channel)</span></label>
+            <label class="bot-choice-pill"><input type="radio" name="botChanMode" value="manual"> <span>Manual Join (Invite URL Only)</span></label>
+          </div>
+        </fieldset>
+
+        <div class="bot-form-field">
+          <label for="botChanInviteLink">Invite Link or Public Channel URL</label>
+          <div class="bot-inline-row">
+            <input type="text" id="botChanInviteLink" name="invite_link" placeholder="https://t.me/+... or https://t.me/username" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
+            <button type="button" id="btnProbeBotChannel" class="btn btn-secondary" style="min-height: 44px; padding: 0 14px;">Check &amp; Fetch Name</button>
+          </div>
+          <span class="bot-form-hint">Fetches exact channel name, public/private status, and verifies auto-accept &amp; bot-admin access.</span>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botChanIdInput">Channel ID (Required for Auto Join; optional for Manual private)</label>
+          <input type="text" id="botChanIdInput" name="channel_id" placeholder="-1001234567890" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="bot-form-field">
+          <label for="botChanTitleInput">Channel Name</label>
+          <input type="text" id="botChanTitleInput" name="channel_title" placeholder="Auto-filled from URL or custom display name">
+        </div>
+
+        <div class="bot-inline-row">
+          <div class="bot-form-field" style="flex: 1; min-width: 140px;">
+            <label for="botChanMembersInput">Join Members (blank = sub max)</label>
+            <input type="number" id="botChanMembersInput" name="join_members" min="1" max="999" placeholder="Auto">
+          </div>
+          <div class="bot-form-field" style="flex: 1; min-width: 140px;">
+            <label for="botChanReactionsInput">Reactions (blank = sub max)</label>
+            <input type="number" id="botChanReactionsInput" name="reaction_count" min="0" max="999" placeholder="Auto">
+          </div>
+        </div>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Reaction Emoji Pool</legend>
+          <div class="bot-choice-row">
+            <label class="bot-choice-pill"><input type="checkbox" name="botChanEmoji" value="🔥" checked> <span>🔥</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" name="botChanEmoji" value="❤️" checked> <span>❤️</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" name="botChanEmoji" value="🥰" checked> <span>🥰</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Admin Approval &amp; Options</legend>
+          <div class="bot-choice-row">
+            <label class="bot-choice-pill"><input type="checkbox" id="botChanSkipCheck" checked> <span>Admin Override (Skip auto-accept check)</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" id="botChanEnabled" checked> <span>Channel Enabled</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" id="botChanNotify" checked> <span>Notify User on Telegram</span></label>
+          </div>
+        </fieldset>
+
+        <div id="botChanStatusBox" class="bot-dialog-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="bot-dialog-footer">
+        <button type="button" id="btnCancelBotChannel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="btnSaveBotChannel" class="btn btn-primary">Approve &amp; Save Channel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js?v=kl"></script>
 </body>
 </html>
