@@ -103,6 +103,15 @@
           <span id="mobileBadgeBotActiveCount" class="badge" style="display: none; background: var(--gold-100); color: var(--gold-600); border: 1px solid var(--gold-border);"></span>
         </button>
       </li>
+      <li id="mobileNavItemWatcher" style="display: none;">
+        <button onclick="mobileSwitchTab('watcher')" id="mobileNavBtnWatcher" class="nav-btn">
+          <div class="left-grp">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>The Watcher</span>
+          </div>
+          <span id="mobileBadgeWatcherCount" class="badge" style="display: none; background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border);"></span>
+        </button>
+      </li>
       <li>
         <button onclick="mobileSwitchTab('history')" id="mobileNavBtnHistory" class="nav-btn">
           <div class="left-grp">
@@ -215,6 +224,15 @@
             <span>Bot Manage</span>
           </div>
           <span id="badgeBotActiveCount" class="badge" style="display: none; background: var(--gold-100); color: var(--gold-600); border: 1px solid var(--gold-border);"></span>
+        </button>
+      </li>
+      <li id="navItemWatcher" style="display: none;">
+        <button onclick="switchTab('watcher')" id="navBtnWatcher" class="nav-btn">
+          <div class="left-grp">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>The Watcher</span>
+          </div>
+          <span id="badgeWatcherCount" class="badge" style="display: none; background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border);"></span>
         </button>
       </li>
       <li>
@@ -956,6 +974,127 @@
       </div>
     </div>
 
+    <!-- TAB: THE WATCHER (Core-0 Isolated Passive Live Watcher + 24/n Shift Rotation) -->
+    <div id="tabWatcher" class="tab-content">
+      <div id="watcherOfflineBanner" class="watcher-offline-banner" style="display: none;" role="alert">
+        <div>
+          <strong>The Watcher daemon is currently offline.</strong>
+          <span>Check <code>live-joiner-watcher</code> on Core 0 and retry.</span>
+        </div>
+        <button type="button" onclick="fetchWatcherOverview()" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Retry</button>
+      </div>
+
+      <div class="stats-bar" style="margin-bottom: 4px;">
+        <div class="stat-card">
+          <div class="stat-title">Watcher Right Now</div>
+          <div id="statWatcherActiveName" class="stat-val" style="font-size: 16px; color: var(--emerald);">—</div>
+          <div id="statWatcherActiveMeta" class="stat-meta">Waiting for shift data...</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Watcher Accounts</div>
+          <div id="statWatcherAccountsCount" class="stat-val" style="color: var(--gold-600);">0 / 4</div>
+          <div id="statWatcherAccountsMeta" class="stat-meta">0 Healthy • Isolated from fleet</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Shift Rotation</div>
+          <div id="statWatcherShiftLen" class="stat-val" style="color: var(--blue);">—</div>
+          <div id="statWatcherShiftMeta" class="stat-meta">Continuous 24/n hrs • 2m overlap</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Watched Channels</div>
+          <div id="statWatcherChannelsCount" class="stat-val" style="color: var(--text);">0</div>
+          <div id="statWatcherChannelsMeta" class="stat-meta">0 Auto-Join • 0 Managed by Bot</div>
+        </div>
+      </div>
+
+      <!-- Watcher Accounts Card (Max 4) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Watcher Accounts (Core 0 • Max 4)</span>
+            <span id="watcherOverlapBadge" class="badge watcher-overlap-badge" style="display: none;">2m Overlap Active</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="openWatcherAddAccountDialog()" id="btnWatcherAddAccount" class="btn btn-emerald" style="padding: 7px 14px; font-size: 12px;">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add Watcher Account</span>
+            </button>
+            <button type="button" onclick="handleWatcherRotateNow()" id="btnWatcherRotateNow" class="btn btn-secondary" style="padding: 7px 14px; font-size: 12px;">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Rotate Shift</span>
+            </button>
+            <button type="button" onclick="fetchWatcherOverview()" class="btn btn-secondary" style="padding: 7px 12px; font-size: 12px;">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Watcher Account</th>
+                <th>Phone</th>
+                <th>Proxy</th>
+                <th>Device &amp; TG Version</th>
+                <th>Shift &amp; Status</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="watcherAccountsTableBody">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 26px;">Loading watcher accounts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Channel List Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <button type="button" onclick="toggleWatcherChannelList()" id="btnWatcherChannelListToggle" class="btn btn-secondary" style="padding: 5px 12px; font-size: 12px; font-weight: 700;">
+              <span>Channel List</span>
+              <span id="watcherChannelListChevron" aria-hidden="true">▾</span>
+            </button>
+            <span id="watcherChannelListBadge" class="badge" style="background: var(--gold-100); color: var(--gold-600); border: 1px solid var(--gold-border); font-size: 11px;">0</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="openWatcherChannelDialog()" id="btnWatcherAddChannel" class="btn btn-primary" style="padding: 7px 14px; font-size: 12px;">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add Channel</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="watcherChannelListWrap" class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Channel Name &amp; ID</th>
+                <th>Auto-Join</th>
+                <th>Members &amp; Reactions</th>
+                <th>Activation Date</th>
+                <th>Watchers Joined</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="watcherChannelsTableBody">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">Loading watched channels...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Watcher Activity -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Watcher Activity &amp; Shift Log</div>
+        </div>
+        <div id="watcherEventsContainer" class="watcher-events-list">
+          <div style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 12px;">No watcher events recorded yet.</div>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- ==================== CHANNEL CONNECTIONS & MEMBER ROSTER MODAL ==================== -->
@@ -1693,6 +1832,146 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=1100102"></script>
+  <!-- ==================== THE WATCHER: ADD ACCOUNT DIALOG ==================== -->
+  <dialog id="watcherAccountDialog" class="bot-mgmt-dialog" closedby="any" aria-labelledby="watcherAccountDialogTitle">
+    <div class="bot-dialog-header">
+      <h1 id="watcherAccountDialogTitle" class="bot-dialog-title">Add Watcher Account</h1>
+      <button type="button" class="bot-dialog-close" id="btnCloseWatcherAccountDialog" aria-label="Close dialog">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="bot-dialog-body">
+      <div id="watcherAuthStep1">
+        <div class="bot-form-field">
+          <label for="watcherPhoneInput">Telegram Phone Number <span aria-hidden="true">*</span></label>
+          <input type="tel" id="watcherPhoneInput" placeholder="+8801XXXXXXXXX" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="bot-form-field" style="margin-top: 12px;">
+          <label for="watcherProxySelect">Proxy (Chosen for this Watcher)</label>
+          <select id="watcherProxySelect">
+            <option value="direct">Loading proxies...</option>
+          </select>
+          <span class="bot-form-hint">Watcher accounts are isolated from the livestream fleet and do not consume proxy slot limits.</span>
+        </div>
+        <div class="bot-form-field" style="margin-top: 12px;">
+          <label for="watcherDeviceSelect">Device Model</label>
+          <select id="watcherDeviceSelect">
+            <option value="Latitude 5400">Latitude 5400</option>
+          </select>
+        </div>
+        <div class="bot-form-field" style="margin-top: 12px;">
+          <label for="watcherAppVersionInput">Telegram App Version</label>
+          <input type="text" id="watcherAppVersionInput" value="7.3.1 x64" autocorrect="off" autocapitalize="none" spellcheck="false">
+        </div>
+      </div>
+
+      <div id="watcherAuthStep2" style="display: none;">
+        <div class="bot-form-field">
+          <label for="watcherOtpInput">Verification Code (OTP) <span aria-hidden="true">*</span></label>
+          <input type="text" id="watcherOtpInput" placeholder="12345" inputmode="numeric" autocomplete="one-time-code">
+          <span id="watcherOtpHint" class="bot-form-hint">Enter the login code Telegram sent to your account.</span>
+        </div>
+      </div>
+
+      <div id="watcherAuthStep3" style="display: none;">
+        <div class="bot-form-field">
+          <label for="watcher2faInput">Two-Step Verification (2FA) Password <span aria-hidden="true">*</span></label>
+          <input type="password" id="watcher2faInput" placeholder="Enter Telegram 2FA password" autocomplete="off">
+          <span id="watcher2faHint" class="bot-form-hint"></span>
+        </div>
+      </div>
+
+      <div id="watcherAuthStatusBox" class="bot-dialog-status" role="status" aria-live="polite"></div>
+    </div>
+    <div class="bot-dialog-footer">
+      <button type="button" id="btnCancelWatcherAccount" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="btnWatcherSendCode" class="btn btn-primary">Send OTP Code</button>
+      <button type="button" id="btnWatcherVerifyCode" class="btn btn-primary" style="display: none;">Verify Code</button>
+      <button type="button" id="btnWatcherVerify2fa" class="btn btn-primary" style="display: none;">Sign In with 2FA</button>
+    </div>
+  </dialog>
+
+  <!-- ==================== THE WATCHER: ADD / EDIT CHANNEL DIALOG ==================== -->
+  <dialog id="watcherChannelDialog" class="bot-mgmt-dialog" closedby="any" aria-labelledby="watcherChannelDialogTitle">
+    <div class="bot-dialog-header">
+      <h1 id="watcherChannelDialogTitle" class="bot-dialog-title">Add Watched Channel</h1>
+      <button type="button" class="bot-dialog-close" id="btnCloseWatcherChannelDialog" aria-label="Close dialog">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="watcherChannelForm" method="post" novalidate style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+      <div class="bot-dialog-body">
+        <input type="hidden" id="watcherChanEditMode" value="add">
+        <input type="hidden" id="watcherChanIdHidden" value="">
+
+        <div class="bot-form-field" id="watcherChanLinkField">
+          <label for="watcherChanLinkInput">Channel URL (Public or Auto-Accept Invite Link) <span aria-hidden="true">*</span></label>
+          <input type="text" id="watcherChanLinkInput" placeholder="https://t.me/+... or https://t.me/username" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
+          <span class="bot-form-hint">Join-request invite links are strictly blocked and never sent or saved.</span>
+        </div>
+
+        <div class="bot-form-field">
+          <label for="watcherChanTitleInput">Channel Name (optional override)</label>
+          <input type="text" id="watcherChanTitleInput" placeholder="Auto-fetched from Telegram on save">
+        </div>
+
+        <div class="bot-inline-row">
+          <div class="bot-form-field" style="flex: 1; min-width: 140px;">
+            <label for="watcherChanMembersInput">Auto-Join Members (1–999) <span aria-hidden="true">*</span></label>
+            <input type="number" id="watcherChanMembersInput" min="1" max="999" value="20" required>
+          </div>
+          <div class="bot-form-field" style="flex: 1; min-width: 140px;">
+            <label for="watcherChanActivationDate">Activation Date</label>
+            <input type="date" id="watcherChanActivationDate">
+          </div>
+        </div>
+
+        <fieldset class="bot-form-fieldset">
+          <legend>Auto-Join &amp; Reactions</legend>
+          <div class="bot-choice-row">
+            <label class="bot-choice-pill"><input type="checkbox" id="watcherChanAutoJoin" checked> <span>Auto-Join Enabled</span></label>
+            <label class="bot-choice-pill"><input type="checkbox" id="watcherChanReactionsEnabled" checked> <span>Reactions Enabled</span></label>
+          </div>
+          <div id="watcherChanReactionsControls" style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid var(--card-border-subtle);">
+            <div class="bot-form-field">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label for="watcherChanReactionSlider">Reactions per Post</label>
+                <span id="watcherChanReactionVal" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--gold-600);">20</span>
+              </div>
+              <input type="range" id="watcherChanReactionSlider" min="0" max="999" value="20">
+            </div>
+            <div class="bot-choice-row">
+              <label class="bot-choice-pill"><input type="checkbox" id="watcherChanReactLast5" checked> <span>React Last 5 Posts</span></label>
+              <label class="bot-choice-pill"><input type="checkbox" id="watcherChanKeepReacting" checked> <span>Keep Reacting</span></label>
+            </div>
+            <div class="bot-form-field">
+              <label for="watcherChanReactionMode">Reaction Type</label>
+              <select id="watcherChanReactionMode">
+                <option value="0">Random (🔥 / ❤️ / 🥰)</option>
+                <option value="1">Only Heart (❤️)</option>
+                <option value="2">Only Fire (🔥)</option>
+                <option value="3">Care (🥰)</option>
+              </select>
+            </div>
+            <div class="bot-choice-row" id="watcherChanEmojiRow">
+              <label class="bot-choice-pill"><input type="checkbox" name="watcherChanEmoji" value="🔥" checked> <span>🔥</span></label>
+              <label class="bot-choice-pill"><input type="checkbox" name="watcherChanEmoji" value="❤️" checked> <span>❤️</span></label>
+              <label class="bot-choice-pill"><input type="checkbox" name="watcherChanEmoji" value="🥰" checked> <span>🥰</span></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <div id="watcherChanStatusBox" class="bot-dialog-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="bot-dialog-footer">
+        <button type="button" id="btnCancelWatcherChannel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="btnSaveWatcherChannel" class="btn btn-primary">Save Channel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- JAVASCRIPT APP LOGIC -->
+  <script src="app.js?v=dsajdnaisc22"></script>
 </body>
 </html>
